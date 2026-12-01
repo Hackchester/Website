@@ -140,7 +140,8 @@
         v.rating_place ? `global #${v.rating_place}` : '',
         v.rating_points ? `${v.rating_points.toFixed(1)} rating pts` : '',
       ].filter(Boolean).join(' · ');
-      const rows = [...v.events].sort((a, b) => (a.place || 1e9) - (b.place || 1e9)).map(e => `
+      // CTFtime lists events newest first — keep that (chronological) order
+      const rows = v.events.map(e => `
         <li>
           <span class="place ${placeCls(e.place)}">${e.place ? '#' + e.place : '—'}</span>
           <span class="name">${e.url ? `<a href="${HC.esc(e.url)}" target="_blank" rel="noopener">${HC.esc(e.name)}</a>` : HC.esc(e.name)}${e.note ? ` <span class="muted">— ${HC.esc(e.note)}</span>` : ''}</span>
