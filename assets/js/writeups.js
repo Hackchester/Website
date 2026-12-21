@@ -123,11 +123,24 @@
 
     const state = {
       q: params.get('q') || '',
-      cat: params.get('cat') || '',
+      cat: (params.get('cat') || '').trim().toLowerCase(),
       ctf: params.get('ctf') || '',
     };
 
-    const cats = [...new Set(all.map(w => w.category))].filter(Boolean).sort();
+    // group categories case-insensitively ("PWN" == "Pwn"); label with the most common spelling
+    const catKey = c => (c || '').trim().toLowerCase();
+    const spellings = {};
+    all.forEach(w => {
+      const k = catKey(w.category);
+      if (!k) return;
+      const counts = spellings[k] ||= {};
+      const label = w.category.trim();
+      counts[label] = (counts[label] || 0) + 1;
+    });
+    const cats = Object.keys(spellings).sort().map(k => ({
+      value: k,
+      label: Object.entries(spellings[k]).sort((a, b) => b[1] - a[1])[0][0],
+    }));
     const ctfs = idx.ctfs || [...new Set(all.map(w => w.ctf))].map(c => ({ slug: c, name: c }));
 
     function chips(el, items, key) {
@@ -140,7 +153,7 @@
         render();
       }));
     }
-    chips($('cat-chips'), cats.map(c => ({ value: c, label: c })), 'cat');
+    chips($('cat-chips'), cats, 'cat');
     chips($('ctf-chips'), ctfs.map(c => ({ value: c.slug, label: c.name })), 'ctf');
     $('search').value = state.q;
     $('search').addEventListener('input', () => { state.q = $('search').value; render(); });
@@ -148,7 +161,7 @@
     function render() {
       const q = state.q.trim().toLowerCase();
       const rows = all.filter(w =>
-        (!state.cat || w.category === state.cat) &&
+        (!state.cat || catKey(w.category) === state.cat) &&
         (!state.ctf || w.ctf === state.ctf) &&
         (!q || [w.title, w.ctf, w.excerpt, ...(w.tags || []), ...(w.authors || [])].join(' ').toLowerCase().includes(q))
       );
